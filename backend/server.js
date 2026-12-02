@@ -171,10 +171,30 @@ app.post("/api/submissions", submitLimiter, async (req, res, next) => {
 
 app.get("/api/listings", async (_req, res, next) => {
   try {
-    const approved = await listings.find(
-      { status: "approved" },
-      { projection: { title: 1, type: 1, creatorName: 1, description: 1, mediaUrl: 1, submittedAt: 1 } }
-    ).sort({ submittedAt: -1 }).limit(100).toArray();
+    // Read the current collection and the earlier "submissions" collection.
+    // This keeps previously approved creator listings visible after collection-name changes.
+    const projection = {
+      projection: { title: 1, type: 1, creatorName: 1, description: 1, mediaUrl: 1, submittedAt: 1 }
+    };
+    const legacyListings = client.db(process.env.MONGODB_DB_NAME || "gfamous_entertainment").collection("submissions");
+    const [current, legacy] = await Promise.all([
+      listings.find({ status: "approved" }, projection).sort({ submittedAt: -1 }).limit(100).toArray(),
+      legacyListings.find({ status: "approved" }, projection).sort({ submittedAt: -1 }).limit(100).toArray()
+    ]);
+    const unique = new Map();
+    for (const item of [...current, ...legacy]) {
+      const key = [
+        String(item.type || "").toLowerCase(),
+        String(item.title || "").trim().toLowerCase(),
+        String(item.creatorName || "").trim().toLowerCase(),
+        item.submittedAt ? new Date(item.submittedAt).toISOString() : ""
+      ].join("|");
+      if (!unique.has(key)) unique.set(key, item);
+    }
+    const approved = [...unique.values()]
+      .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
+      .slice(0, 100);
+    res.set("Cache-Control", "no-store");
     res.json({ listings: approved });
   } catch (error) {
     next(error);
