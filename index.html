@@ -98,7 +98,6 @@ piLoginButton.addEventListener('click',async()=>{
  piLoginButton.disabled=true;piLoginButton.textContent='Opening Pi…';
  try{
   if(!piReady||!window.Pi)throw new Error('Pi SDK haijapakia. Fungua upya ndani ya Pi Browser kisha jaribu tena.');
- try{
   const auth=await Promise.race([
    window.Pi.authenticate(['username'],()=>{}),
    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pi Login haijajibu. Hakikisha uko ndani ya Pi Browser, kisha jaribu tena.')),25000))
