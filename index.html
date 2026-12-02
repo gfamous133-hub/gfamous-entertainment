@@ -83,13 +83,22 @@ dialog{width:min(520px,calc(100% - 30px));border:1px solid #51432b;border-radius
 const piLoginButton=document.getElementById('piLogin');
 let piUser=null;
 let piReady=false;
-try{
- if(window.Pi){window.Pi.init({version:'2.0',sandbox:true});piReady=true;}
- else{piLoginButton.title='Open GFAMOUS inside Pi Browser to sign in.';}
-}catch(error){console.error('Pi SDK initialization failed:',error)}
+let piInitPromise=null;
+async function initializePiSdk(){
+ if(!window.Pi)throw new Error('Pi SDK haijapakia. Fungua app ndani ya Pi Browser.');
+ await window.Pi.init({version:'2.0',sandbox:true});
+ piReady=true;
+}
+piInitPromise=initializePi().catch(error=>{
+ console.error('Pi SDK initialization failed:',error);
+ piLoginButton.title=error.message||'Pi SDK initialization failed.';
+});
 piLoginButton.addEventListener('click',async()=>{
- if(!piReady||!window.Pi){alert('Open GFAMOUS Entertainment in Pi Browser to use Pi sign-in.');return;}
- piLoginButton.disabled=true;piLoginButton.textContent='Opening Pi…';
+ piLoginButton.disabled=true;piLoginButton.textContent='Initializing Pi…';
+ try{
+  if(!piReady)await piInitPromise;
+  if(!piReady)throw new Error('Pi SDK haijaweza kuanzishwa. Hakikisha unatumia Pi Browser na ujaribu tena.');
+  piLoginButton.textContent='Opening Pi…';
  try{
   const auth=await Promise.race([
    window.Pi.authenticate(['username'],()=>{}),
