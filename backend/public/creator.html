@@ -18,7 +18,7 @@
         <label>Title<input name="title" required maxlength="100"></label>
         <label>Creator / rights holder name<input name="creatorName" required maxlength="100"></label>
         <label>Description<textarea name="description" required minlength="10" maxlength="1500" rows="4"></textarea></label>
-        <label>Media link (optional, HTTPS only)<input name="mediaUrl" type="url" placeholder="https://..." maxlength="1000"></label>
+        <label>Media link (optional, HTTPS only)<input name="mediaUrl" type="url" placeholder="https://..." maxlength="1000"><small class="help">For playback, provide a direct HTTPS link to a media file: MP4/WebM video or MP3/M4A/OGG audio. Links to ordinary web pages may not play. You may leave this blank for a discovery-only listing.</small></label>
         <label>Explain your distribution rights<textarea name="rightsDetails" required minlength="10" maxlength="1000" rows="4" placeholder="Explain whether you own the content or have written permission to distribute it."></textarea></label>
         <label class="check"><input name="rightsConfirmed" type="checkbox" required> I confirm that I own this content or have permission to submit it for distribution.</label>
         <button class="primary" type="submit">Send for review</button>
