@@ -86,17 +86,19 @@ let piInitPromise=null;
 
 function initializePiSdk(){
  if(!window.Pi||typeof window.Pi.init!=='function'){
-  return Promise.reject(new Error('Pi SDK haijapakia. Hakikisha umefungua app ndani ya Pi Browser.'));
+  return Promise.reject(new Error('Pi SDK haijapakia. Hakikisha umefungua URL ya app ndani ya Pi Browser.'));
  }
- // This app is registered on Pi Testnet. Use sandbox:false only after switching
- // the app to Mainnet in the Pi Developer Portal.
- return Promise.resolve(window.Pi.init({version:'2.0',sandbox:true}));
+ // This is the hosted app URL, not the Pi Sandbox URL.
+ // Keep sandbox disabled for the registered live app.
+ return Promise.resolve(window.Pi.init({version:'2.0',sandbox:false}));
 }
 
+// Store initialization failure without creating an unhandled rejection.
+// The sign-in action below retries initialization and displays the exact error.
 piInitPromise=initializePiSdk().catch(error=>{
  console.error('Pi SDK initialization failed:',error);
  piLoginButton.title='Pi SDK haijaanza. Bonyeza kujaribu tena.';
- throw error;
+ return false;
 });
 
 piLoginButton.addEventListener('click',async()=>{
@@ -106,10 +108,9 @@ piLoginButton.addEventListener('click',async()=>{
  piLoginButton.textContent='Connecting to Pi…';
  try{
   // Pi.init() is asynchronous: always wait for it before authenticate().
-  try{
-   await piInitPromise;
-  }catch(initError){
-   // Allow a fresh initialization attempt if the SDK did not finish loading.
+  const initialized=await piInitPromise;
+  if(initialized===false){
+   // Retry once in case the SDK bridge became available after page load.
    piInitPromise=initializePiSdk();
    await piInitPromise;
   }
