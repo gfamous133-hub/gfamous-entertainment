@@ -45,7 +45,7 @@ function cardFor(item) {
     anchor.textContent = "Open submitted media link";
     link.append(anchor);
   } else {
-    link.textContent = "No media link supplied.";
+    link.textContent = "No media link supplied. Approval will create a discovery-only listing; playback will not be available.";
   }
   const actions = document.createElement("div");
   actions.className = "actions";
