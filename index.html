@@ -82,48 +82,82 @@ dialog{width:min(520px,calc(100% - 30px));border:1px solid #51432b;border-radius
 'use strict';
 const piLoginButton=document.getElementById('piLogin');
 let piUser=null;
-let piReady=false;
-try{
- if(window.Pi&&typeof window.Pi.init==='function'){
-  window.Pi.init({version:'2.0',sandbox:true});
-  piReady=true;
- }else{
-  piLoginButton.title='Pi SDK haijapakia. Fungua ukurasa upya ndani ya Pi Browser.';
+let piInitPromise=null;
+
+function initializePiSdk(){
+ if(!window.Pi||typeof window.Pi.init!=='function'){
+  return Promise.reject(new Error('Pi SDK haijapakia. Hakikisha umefungua app ndani ya Pi Browser.'));
  }
-}catch(error){
- console.error('Pi SDK initialization failed:',error);
- piLoginButton.title=error.message||'Pi SDK initialization failed.';
+ // This app is registered on Pi Testnet. Use sandbox:false only after switching
+ // the app to Mainnet in the Pi Developer Portal.
+ return Promise.resolve(window.Pi.init({version:'2.0',sandbox:true}));
 }
+
+piInitPromise=initializePiSdk().catch(error=>{
+ console.error('Pi SDK initialization failed:',error);
+ piLoginButton.title='Pi SDK haijaanza. Bonyeza kujaribu tena.';
+ throw error;
+});
+
 piLoginButton.addEventListener('click',async()=>{
- piLoginButton.disabled=true;piLoginButton.textContent='Opening Pi…';
+ if(piLoginButton.disabled)return;
+ piLoginButton.disabled=true;
+ const originalLabel='Sign in with Pi';
+ piLoginButton.textContent='Connecting to Pi…';
  try{
-  if(!piReady||!window.Pi)throw new Error('Pi SDK haijapakia. Fungua upya ndani ya Pi Browser kisha jaribu tena.');
-  const auth=await Promise.race([
-   window.Pi.authenticate(['username'],()=>{}),
-   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pi Login haijajibu. Hakikisha uko ndani ya Pi Browser, kisha jaribu tena.')),25000))
-  ]);
-  if(!auth||!auth.accessToken)throw new Error('Pi haikurudisha access token. Jaribu tena ndani ya Pi Browser.');
-  piLoginButton.textContent='Verifying…';
+  // Pi.init() is asynchronous: always wait for it before authenticate().
+  try{
+   await piInitPromise;
+  }catch(initError){
+   // Allow a fresh initialization attempt if the SDK did not finish loading.
+   piInitPromise=initializePiSdk();
+   await piInitPromise;
+  }
+
+  if(!window.Pi||typeof window.Pi.authenticate!=='function'){
+   throw new Error('Pi SDK haipatikani. Fungua ukurasa huu ndani ya Pi Browser.');
+  }
+
+  piLoginButton.textContent='Approve Pi sign-in…';
+  const auth=await window.Pi.authenticate(['username'],()=>{});
+  if(!auth||!auth.accessToken){
+   throw new Error('Pi haikurudisha uthibitisho wa kuingia. Jaribu tena.');
+  }
+
+  piLoginButton.textContent='Verifying account…';
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),15000);
+  const timeout=setTimeout(()=>controller.abort(),20000);
   let response;
   try{
    response=await fetch('https://gfamous-entertainment-api.onrender.com/api/pi/verify',{
-    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-    body:JSON.stringify({accessToken:auth.accessToken}),cache:'no-store',signal:controller.signal
+    method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({accessToken:auth.accessToken}),
+    cache:'no-store',
+    signal:controller.signal
    });
-  }finally{clearTimeout(timeout)}
+  }finally{
+   clearTimeout(timeout);
+  }
+
   const identity=await response.json().catch(()=>({}));
-  if(!response.ok||!identity.authenticated)throw new Error(identity.error||'Pi could not verify this sign-in. Please try again.');
+  if(!response.ok||!identity.authenticated||!identity.uid){
+   throw new Error(identity.error||'Pi imeshindwa kuthibitisha akaunti yako. Jaribu tena.');
+  }
+
   piUser={uid:identity.uid,username:identity.username||auth.user?.username||'Pioneer'};
   piLoginButton.textContent='Pi: '+piUser.username;
-  piLoginButton.title='Signed in with Pi for this page session.';
+  piLoginButton.title='Umeingia kwa kutumia Pi.';
  }catch(error){
-  console.error('Pi sign-in failed:',error);
-  piLoginButton.textContent='Sign in with Pi';
-  const message=error.name==='AbortError'?'Server verification imechukua muda mrefu. Jaribu tena.':(error.message||'Pi sign-in failed. Please try again in Pi Browser.');
+  console.error('GFAMOUS Pi sign-in failed:',error);
+  piLoginButton.textContent=originalLabel;
+  const message=error.name==='AbortError'
+   ?'Uthibitishaji wa seva umechelewa. Jaribu tena.'
+   :(error.message||'Pi Login imeshindwa. Jaribu tena ndani ya Pi Browser.');
   alert(message);
- }finally{piLoginButton.disabled=false}
+ }finally{
+  piLoginButton.disabled=false;
+ }
 });
 const demoTitles=[
  {id:'m1',type:'movie',name:'Golden Horizon',meta:'Adventure · Sample title',icon:'🎬',desc:'A demonstration movie listing for the GFAMOUS catalogue.'},
