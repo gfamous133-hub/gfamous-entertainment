@@ -89,22 +89,33 @@ try{
 }catch(error){console.error('Pi SDK initialization failed:',error)}
 piLoginButton.addEventListener('click',async()=>{
  if(!piReady||!window.Pi){alert('Open GFAMOUS Entertainment in Pi Browser to use Pi sign-in.');return;}
- piLoginButton.disabled=true;piLoginButton.textContent='Connecting…';
+ piLoginButton.disabled=true;piLoginButton.textContent='Opening Pi…';
  try{
-  const auth=await window.Pi.authenticate(['username'],()=>{});
-  const response=await fetch('https://gfamous-entertainment-api.onrender.com/api/pi/verify',{
-   method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-   body:JSON.stringify({accessToken:auth.accessToken}),cache:'no-store'
-  });
+  const auth=await Promise.race([
+   window.Pi.authenticate(['username'],()=>{}),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Pi Login haijajibu. Hakikisha uko ndani ya Pi Browser, kisha jaribu tena.')),25000))
+  ]);
+  if(!auth||!auth.accessToken)throw new Error('Pi haikurudisha access token. Jaribu tena ndani ya Pi Browser.');
+  piLoginButton.textContent='Verifying…';
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  let response;
+  try{
+   response=await fetch('https://gfamous-entertainment-api.onrender.com/api/pi/verify',{
+    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({accessToken:auth.accessToken}),cache:'no-store',signal:controller.signal
+   });
+  }finally{clearTimeout(timeout)}
   const identity=await response.json().catch(()=>({}));
-  if(!response.ok||!identity.authenticated)throw new Error(identity.error||'Pi sign-in could not be verified.');
+  if(!response.ok||!identity.authenticated)throw new Error(identity.error||'Pi could not verify this sign-in. Please try again.');
   piUser={uid:identity.uid,username:identity.username||auth.user?.username||'Pioneer'};
   piLoginButton.textContent='Pi: '+piUser.username;
   piLoginButton.title='Signed in with Pi for this page session.';
  }catch(error){
   console.error('Pi sign-in failed:',error);
   piLoginButton.textContent='Sign in with Pi';
-  alert(error.message||'Pi sign-in failed. Please try again in Pi Browser.');
+  const message=error.name==='AbortError'?'Server verification imechukua muda mrefu. Jaribu tena.':(error.message||'Pi sign-in failed. Please try again in Pi Browser.');
+  alert(message);
  }finally{piLoginButton.disabled=false}
 });
 const demoTitles=[
