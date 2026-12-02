@@ -129,6 +129,35 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "GFAMOUS Entertainment API" });
 });
 
+app.post("/api/pi/verify", submitLimiter, async (req, res, next) => {
+  try {
+    const accessToken = typeof req.body.accessToken === "string" ? req.body.accessToken.trim() : "";
+    if (!accessToken || accessToken.length > 4096) {
+      return res.status(400).json({ error: "A valid Pi access token is required." });
+    }
+    const piResponse = await fetch("https://api.minepi.com/v2/me", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!piResponse.ok) {
+      return res.status(401).json({ error: "Pi could not verify this sign-in. Please try again." });
+    }
+    const pioneer = await piResponse.json();
+    if (!pioneer || typeof pioneer.uid !== "string" || !pioneer.uid) {
+      return res.status(401).json({ error: "Pi returned an invalid identity." });
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      authenticated: true,
+      uid: pioneer.uid,
+      username: typeof pioneer.username === "string" ? pioneer.username : ""
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.post("/api/submissions", submitLimiter, async (req, res, next) => {
   try {
     const type = cleanText(req.body.type, 20).toLowerCase();
