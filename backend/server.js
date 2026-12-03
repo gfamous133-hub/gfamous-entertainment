@@ -36,7 +36,25 @@ const port = Number(process.env.PORT || 10000);
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(helmet());
+app.use(helmet({
+  // Pi Browser embeds apps in an iframe; permit Pi domains while retaining
+  // the rest of Helmet's security headers.
+  xFrameOptions: false,
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      fontSrc: ["'self'", "https:", "data:"],
+      formAction: ["'self'"],
+      frameAncestors: ["'self'", "https://minepi.com", "https://*.minepi.com", "https://pinet.com", "https://*.pinet.com"],
+      imgSrc: ["'self'", "data:", "https:"],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://sdk.minepi.com"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      connectSrc: ["'self'", "https://api.minepi.com", "https://socialchain.app"]
+    }
+  }
+}));
 app.use(cors({
   origin(origin, callback) {
     // Allow non-browser/server requests and the exact GFAMOUS site/API origins only.
