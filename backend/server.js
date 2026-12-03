@@ -141,7 +141,11 @@ app.post("/api/pi/verify", submitLimiter, async (req, res, next) => {
       signal: AbortSignal.timeout(10000)
     });
     if (!piResponse.ok) {
-      return res.status(401).json({ error: "Pi could not verify this sign-in. Please try again." });
+      // Log only the upstream HTTP status; never log the user's access token or response body.
+      console.warn("Pi identity verification rejected:", piResponse.status);
+      return res.status(401).json({
+        error: `Pi identity verification failed (HTTP ${piResponse.status}). Please try again.`
+      });
     }
     const pioneer = await piResponse.json();
     if (!pioneer || typeof pioneer.uid !== "string" || !pioneer.uid) {
