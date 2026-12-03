@@ -37,9 +37,9 @@ const port = Number(process.env.PORT || 10000);
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(helmet({
-  // Pi Browser embeds apps in an iframe; permit Pi domains while retaining
-  // the rest of Helmet's security headers.
+  // Pi Browser embeds apps in a cross-origin iframe.
   xFrameOptions: false,
+  crossOriginResourcePolicy: { policy: "cross-origin" },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
