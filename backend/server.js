@@ -28,7 +28,6 @@ const isProduction = process.env.NODE_ENV === "production";
 const frontendOrigin = process.env.FRONTEND_ORIGIN.replace(/\/$/, "");
 const allowedOrigins = new Set([
   frontendOrigin,
-  "https://gfamous133-hub.github.io",
   "https://gfamous-entertainment-api.onrender.com",
   process.env.RENDER_EXTERNAL_URL ? process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "") : ""
 ].filter(Boolean));
