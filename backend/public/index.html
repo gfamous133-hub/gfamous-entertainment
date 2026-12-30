@@ -88,9 +88,9 @@ function initializePiSdk(){
  if(!window.Pi||typeof window.Pi.init!=='function'){
   return Promise.reject(new Error('Pi SDK haijapakia. Hakikisha umefungua URL ya app ndani ya Pi Browser.'));
  }
- // This is the hosted app URL, not the Pi Sandbox URL.
- // Keep sandbox disabled for the registered live app.
- return Promise.resolve(window.Pi.init({version:'2.0',sandbox:false}));
+ // This app is registered on Pi Testnet, so the Pi SDK must use Sandbox mode.
+ // Switch to sandbox:false only after registering/configuring a separate Mainnet app.
+ return Promise.resolve(window.Pi.init({version:'2.0',sandbox:true}));
 }
 
 // Store initialization failure without creating an unhandled rejection.
